@@ -6,8 +6,6 @@
     <title>Nicole & Roberto | Una Promesa para Toda la Vida - 06.12.26</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Tone.js para música ambiental nupcial sin enlaces externos -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <!-- Google Fonts: Cormorant Garamond & Great Vibes -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -304,11 +302,14 @@
     <!-- BOTÓN FLOTANTE DE MÚSICA AMBIENTAL -->
     <div id="audio-container" class="fixed bottom-6 right-6 z-50 flex items-center gap-2">
         <span id="audio-label" class="hidden sm:inline-block bg-white/95 border border-goldChampagne/60 text-botanical px-3 py-1.5 rounded-full text-sm shadow-md">
-            Música nupcial
+            Nuestra canción
         </span>
-        <button id="toggle-audio" onclick="toggleAudio()" class="bg-white border border-goldChampagne text-botanical w-12 h-12 rounded-full flex items-center justify-center shadow-gold-glow hover:scale-110 transition-all duration-300" title="Activar o pausar música ambiental" aria-label="Música ambiental">
+        <button id="toggle-audio" onclick="toggleAudio()" class="bg-white border border-goldChampagne text-botanical w-12 h-12 rounded-full flex items-center justify-center shadow-gold-glow hover:scale-110 transition-all duration-300" title="Reproducir o pausar nuestra canción" aria-label="Nuestra canción">
             <i id="audio-icon" class="fas fa-music text-lg"></i>
         </button>
+        <audio id="wedding-song" preload="auto" loop>
+            <source src="https://d1yei2z3i6k35z.cloudfront.net/17968210/6b0d765e2c77a2.62087716_WhatsAppAudio2026-11-30at09.12.20.mpeg" type="audio/mpeg">
+        </audio>
     </div>
 
     <!-- MODAL DE NOTIFICACIÓN (Reemplazo elegante de alert) -->
@@ -970,54 +971,46 @@
             card.setAttribute('aria-expanded', String(isOpen));
         }
 
-        // --- CONTROLADOR DE MÚSICA NUPCIAL AMBIENTAL (Tone.js) ---
+        // --- CONTROLADOR DE MÚSICA NUPCIAL ---
         let isAudioPlaying = false;
-        let melodyLoop = null;
-        let synth = null;
 
-        async function toggleAudio() {
+        function updateAudioUI(playing) {
             const icon = document.getElementById('audio-icon');
             const label = document.getElementById('audio-label');
+            const btn = document.getElementById('toggle-audio');
+            isAudioPlaying = playing;
 
-            if (isAudioPlaying) {
-                Tone.Transport.stop();
-                icon.className = "fas fa-music text-lg";
-                if (label) label.innerText = "Música nupcial";
-                isAudioPlaying = false;
-                return;
+            if (playing) {
+                icon.className = "fas fa-pause text-lg";
+                if (label) label.innerText = "Pausar canción";
+                if (btn) btn.classList.add("ring-2", "ring-goldChampagne");
+            } else {
+                icon.className = "fas fa-play text-lg";
+                if (label) label.innerText = "Nuestra canción";
+                if (btn) btn.classList.remove("ring-2", "ring-goldChampagne");
             }
+        }
 
-            try {
-                await Tone.start();
-                if (!synth) {
-                    const reverb = new Tone.Reverb({ decay: 4, wet: 0.45 }).toDestination();
-                    synth = new Tone.PolySynth(Tone.Synth, {
-                        oscillator: { type: "sine" },
-                        envelope: { attack: 0.25, decay: 0.8, sustain: 0.4, release: 2.2 }
-                    }).connect(reverb);
-                    synth.volume.value = -12;
+        function playWeddingSong() {
+            const audio = document.getElementById('wedding-song');
+            if (!audio) return;
+            audio.play().then(() => {
+                updateAudioUI(true);
+            }).catch((e) => {
+                console.log("Reproducción en espera de interacción:", e);
+                updateAudioUI(false);
+            });
+        }
 
-                    // Progresión romántica estilo Canon / arpa suave
-                    const notes = [
-                        ["D4", "F#4", "A4"], ["A3", "E4", "A4"],
-                        ["B3", "D4", "F#4"], ["F#3", "C#4", "F#4"],
-                        ["G3", "B3", "D4"], ["D3", "A3", "D4"],
-                        ["G3", "B3", "G4"], ["A3", "E4", "A4"]
-                    ];
-                    let step = 0;
-                    melodyLoop = new Tone.Loop((time) => {
-                        synth.triggerAttackRelease(notes[step % notes.length], "2n", time);
-                        step++;
-                    }, "2n").start(0);
-                    Tone.Transport.bpm.value = 68;
-                }
+        function toggleAudio() {
+            const audio = document.getElementById('wedding-song');
+            if (!audio) return;
 
-                Tone.Transport.start();
-                icon.className = "fas fa-volume-up text-lg";
-                if (label) label.innerText = "Sonando...";
-                isAudioPlaying = true;
-            } catch (e) {
-                console.log("No se pudo iniciar el audio:", e);
+            if (!audio.paused) {
+                audio.pause();
+                updateAudioUI(false);
+            } else {
+                playWeddingSong();
             }
         }
 
@@ -1051,6 +1044,9 @@
         function openInvitationSequence() {
             if (isOpened) return;
             isOpened = true;
+
+            // Inicia la canción automáticamente al abrir la invitación
+            playWeddingSong();
 
             const sealBtn = document.getElementById('wax-seal-btn');
             const flap = document.getElementById('envelope-flap');
